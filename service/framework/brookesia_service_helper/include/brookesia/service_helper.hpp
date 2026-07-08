@@ -24,3 +24,4 @@
 #include "service_helper/agent/openai.hpp"
 #include "service_helper/agent/xiaozhi.hpp"
 #include "service_helper/expression/emote.hpp"
+#include "service_helper/dl/picodet.hpp"

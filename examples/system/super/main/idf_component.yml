@@ -33,6 +33,9 @@ dependencies:
   espressif/brookesia_service_video:
     version: "0.8.*"
     override_path: ../../../../service/media/brookesia_service_video
+  espressif/brookesia_service_picodet:
+    version: "0.8.*"
+    override_path: ../../../../service/dl/brookesia_service_picodet
   espressif/brookesia_emulation_nes:
     version: "0.8.*"
     override_path: ../../../../service/emulation/brookesia_emulation_nes

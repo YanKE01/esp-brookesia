@@ -307,6 +307,9 @@ private:
     std::expected<bool, std::string> function_get_backlight_on_off(double output_id);
     std::expected<void, std::string> function_load_data(double output_id);
     std::expected<void, std::string> function_reset_data(double output_id);
+    std::expected<void, std::string> function_present_frame(
+        const boost::json::object &config_json, const RawBuffer &frame
+    );
 
     std::vector<FunctionSchema> get_function_schemas() override
     {
@@ -395,6 +398,10 @@ private:
             BROOKESIA_SERVICE_HELPER_FUNC_HANDLER_1(
                 Helper, Helper::FunctionId::ResetData, double,
                 function_reset_data(PARAM)
+            ),
+            BROOKESIA_SERVICE_HELPER_FUNC_HANDLER_2(
+                Helper, Helper::FunctionId::PresentFrame, boost::json::object, RawBuffer,
+                function_present_frame(PARAM1, PARAM2)
             ),
         };
     }

@@ -65,6 +65,21 @@ public:
         int priority = 0;
     };
 
+    /**
+     * @brief Parameters for `PresentFrame` (frame geometry + routing; pixel data travels as a
+     *        separate RawBuffer parameter).
+     */
+    struct PresentFrameConfig {
+        uint32_t source_id = 0;         ///< Source id returned by `RegisterSource`.
+        std::string output_name;        ///< Target output.
+        uint32_t x = 0;                 ///< Left offset on the output.
+        uint32_t y = 0;                 ///< Top offset on the output.
+        uint32_t width = 0;             ///< Frame width in pixels.
+        uint32_t height = 0;            ///< Frame height in pixels.
+        PixelFormat pixel_format = PixelFormat::RGB565; ///< Frame pixel format (must match the output).
+        uint32_t timeout_ms = 0;        ///< Draw timeout; 0 = service default.
+    };
+
     struct TouchInfo {
         uint32_t id = 0;
         std::string name;
@@ -164,6 +179,7 @@ public:
         GetBacklightOnOff,
         LoadData,
         ResetData,
+        PresentFrame,
         Max,
     };
 
@@ -212,6 +228,11 @@ public:
 
     enum class FunctionGetActiveRoleParam {
         OutputName,
+    };
+
+    enum class FunctionPresentFrameParam {
+        Config,
+        Frame,
     };
 
     enum class FunctionSetTouchGestureConfigParam {
@@ -311,6 +332,7 @@ public:
                 function_schema_get_backlight_on_off(),
                 function_schema_load_data(),
                 function_schema_reset_data(),
+                function_schema_present_frame(),
             }
         };
         return std::span<const FunctionSchema>(FUNCTION_SCHEMAS);
@@ -696,6 +718,36 @@ private:
         };
     }
 
+    static FunctionSchema function_schema_present_frame()
+    {
+        return {
+            .name = BROOKESIA_DESCRIBE_ENUM_TO_STR(FunctionId::PresentFrame),
+            .description = (boost::format(
+                                "Present one frame from a registered source to an output. The Frame RawBuffer "
+                                "is only valid for the duration of the call (the function executes synchronously "
+                                "on the caller's thread). Example config: %1%"
+                            )
+            % BROOKESIA_DESCRIBE_JSON_SERIALIZE((PresentFrameConfig{
+                .source_id = 1, .output_name = "Output0",
+                .x = 0, .y = 0, .width = 640, .height = 480,
+                .pixel_format = PixelFormat::RGB565, .timeout_ms = 0
+            }))).str(),
+            .parameters = {
+                {
+                    .name = BROOKESIA_DESCRIBE_TO_STR(FunctionPresentFrameParam::Config),
+                    .description = "Frame geometry and routing.",
+                    .type = FunctionValueType::Object,
+                },
+                {
+                    .name = BROOKESIA_DESCRIBE_TO_STR(FunctionPresentFrameParam::Frame),
+                    .description = "Raw pixel data; consumed synchronously within the call.",
+                    .type = FunctionValueType::RawBuffer,
+                },
+            },
+            .require_scheduler = false,
+        };
+    }
+
     static FunctionSchema function_schema_reset_data()
     {
         return {
@@ -878,7 +930,12 @@ BROOKESIA_DESCRIBE_ENUM(
     Display::FunctionId, GetOutputs, GetSources, RegisterSource, UnregisterSource, RequestOutput, ReleaseOutput,
     SetActiveSource, GetActiveSource, SetActiveSourceRole, GetActiveRole, GetSourceRoles, SetTouchGestureConfig,
     GetTouchGestureConfig, SetBacklightBrightness, GetBacklightBrightness, SetBacklightOnOff, GetBacklightOnOff,
-    LoadData, ResetData, Max
+    LoadData, ResetData, PresentFrame, Max
+);
+BROOKESIA_DESCRIBE_ENUM(Display::FunctionPresentFrameParam, Config, Frame);
+BROOKESIA_DESCRIBE_STRUCT(
+    Display::PresentFrameConfig, (),
+    (source_id, output_name, x, y, width, height, pixel_format, timeout_ms)
 );
 BROOKESIA_DESCRIBE_ENUM(
     Display::EventId, SourceStateChanged, ActiveSourceChanged, OutputRegistered, OutputUnregistered, TouchGesture,

@@ -1,5 +1,11 @@
 # ChangeLog
 
+## Unreleased
+
+### Enhancements:
+
+- feat(display): add the `PresentFrame` service function (RawBuffer, synchronous) so any service can present frames from a registered source by name, without linking against this component
+
 ## v0.8.0 - 2026-06-28
 
 ### Initial Release:

@@ -1394,6 +1394,37 @@ std::expected<void, std::string> Display::function_unregister_source(const std::
     return unregister_source(source_name);
 }
 
+std::expected<void, std::string> Display::function_present_frame(
+    const boost::json::object &config_json, const RawBuffer &frame
+)
+{
+    Helper::PresentFrameConfig config;
+    if (!BROOKESIA_DESCRIBE_FROM_JSON(boost::json::value(config_json), config)) {
+        return std::unexpected("Failed to parse Display present-frame config");
+    }
+    if ((frame.data_ptr == nullptr) || (frame.data_size == 0)) {
+        return std::unexpected("Present-frame data is empty");
+    }
+
+    const FrameInfo frame_info = {
+        .x = config.x,
+        .y = config.y,
+        .width = config.width,
+        .height = config.height,
+        .pixel_format = config.pixel_format,
+    };
+    const uint32_t timeout_ms =
+        (config.timeout_ms == 0) ? BROOKESIA_SERVICE_DISPLAY_DRAW_TIMEOUT_MS : config.timeout_ms;
+    const auto result = present_frame_sync(config.source_id, config.output_name, frame_info, frame, timeout_ms);
+    // DroppedNotActive is not an error: another source may legitimately hold the output.
+    if ((result != PresentResult::Presented) && (result != PresentResult::DroppedNotActive)) {
+        return std::unexpected(
+                   "Failed to present frame: " + std::string(BROOKESIA_DESCRIBE_ENUM_TO_STR(result))
+               );
+    }
+    return {};
+}
+
 std::expected<void, std::string> Display::function_request_output(
     const std::string &source_name, const std::string &output_name
 )
